@@ -54,3 +54,6 @@ temp/
 
 # Optional eslint cache
 .eslintcache
+
+# Local agent workspace
+.hermes/

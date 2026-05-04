@@ -281,6 +281,55 @@ npm run fetch-rates
 npm run fetch-rates:cron
 ```
 
+
+
+## 🤖 MCP Server（给 Agent 使用）
+
+本仓库现在同时保留原有 Express Web/API 应用，并提供通用 MCP stdio server。MCP server 与 Web API 共享 `src/core` 里的数据库初始化和业务服务层，因此 Agent 调用工具与前端接口会操作同一套 SQLite 数据。
+
+### 启动 MCP server
+
+```bash
+npm install
+npm run mcp
+# 或安装为 npm bin 后使用
+npx finance-tracker-mcp
+```
+
+可用环境变量：
+
+- `DATA_DIR`：指定 SQLite 数据目录；默认使用 `database/`。
+
+### Hermes / Claude Desktop 类 MCP 配置示例
+
+```json
+{
+  "mcpServers": {
+    "finance-tracker": {
+      "command": "node",
+      "args": ["/home/chux/workspace/Finance-Tracker/src/mcp/server.js"],
+      "env": {
+        "DATA_DIR": "/home/chux/workspace/Finance-Tracker/database"
+      }
+    }
+  }
+}
+```
+
+### 主要 MCP tools
+
+- 平台：`list_platforms`, `get_platform`, `create_platform`, `update_platform`, `delete_platform`
+- 交易：`list_transactions`, `get_transaction`, `create_transaction`, `update_transaction`, `delete_transaction`, `batch_delete_transactions`
+- 统计：`get_transaction_stats`, `list_asset_codes`, `get_asset_stats`, `get_overview`, `get_distribution`, `get_trend`
+- 资金记录：`list_fund_records`, `create_fund_record`, `update_fund_record`, `delete_fund_record`, `get_fund_summary`, `get_platform_fund_status`
+- 汇率与维护：`list_exchange_rates`, `set_exchange_rate`, `export_data`, `import_data`, `get_database_status`, `optimize_database`
+
+### 测试
+
+```bash
+npm test
+```
+
 ## 🔌 API 接口
 
 ### 健康检查
@@ -346,8 +395,9 @@ POST   /api/settings/database/optimize # 优化数据库
 
 ```
 finance-tracker/
+├── app.js                 # Express 应用工厂（Web API 与测试复用）
 ├── database/
-│   ├── db.js              # 数据库连接模块
+│   ├── db.js              # 兼容旧路由的数据库连接模块
 │   ├── init.js            # 数据库初始化脚本
 │   ├── migrate.js         # 数据库迁移脚本（添加索引等）
 │   └── finance.db         # SQLite 数据库文件
@@ -359,8 +409,14 @@ finance-tracker/
 │       ├── api.js         # API 调用模块
 │       ├── app.js         # 主应用逻辑
 │       └── utils.js       # 工具函数
+├── src/
+│   ├── core/              # 共享数据库初始化与业务服务层
+│   └── mcp/               # MCP stdio server 与 tools
+├── bin/
+│   └── finance-tracker-mcp.js # MCP CLI 入口
+├── test/                  # Node 内置测试
 ├── routes/
-│   ├── platforms.js       # 平台路由
+│   ├── platforms.js       # 旧版路由文件（保留参考/兼容）
 │   ├── transactions.js    # 交易记录路由
 │   ├── fundRecords.js     # 资金记录路由
 │   ├── exchangeRates.js   # 汇率路由
